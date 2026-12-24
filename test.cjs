@@ -2,8 +2,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const s=fs.readFileSync('dist/index.html','utf8').split('<script>')[1].split('</script>')[0];
 new vm.Script(s);
 vm.runInNewContext(s.slice(s.indexOf('let size='),s.indexOf('let zoom='))+s.slice(s.indexOf('function legal('),s.indexOf('function place('))+s.slice(s.indexOf('function impactValue('),s.indexOf('function strike('))+`
-// Keep regression layouts bounded now that Summit permits billions of placements.
-const sample=[[],[],[12,16,19,34,47,61,66],[13,14,24,28,39,51,57],[3,20,24,61,67,76,83,90],[34,44,53,65],[27,38,47,62,81,93],[32,45,55,61,70,95,99,122,126],[65,82,85,95,140,143,161,173]];
+// [fewest moves, distinct color orders, distinct scores, high/low ratio]
+const opening=[
+ [0,1,1,1], [1,2,2,1.15], [1,5,5,1.15], [1,2,2,1.7], [1,8,5,1.5],
+ [0,1,1,1], [1,3,3,2], [1,4,5,1.6], [2,4,4,1.35]
+];
 let previous=0;for(const L of originalBoards){
  console.log(L.name,L.land.size);
  if(L===originalBoards[bombChapter]||L===originalBoards[labChapter]||L===originalBoards[forgeChapter])previous=0;
@@ -187,28 +190,58 @@ let previous=0;for(const L of originalBoards){
   console.log('Solved',events.length,events.at(-1).t);
   continue
  }
- const opts=sample[i].length?sample[i]:[...L.land.keys()],pieces=[...L.start.values()],map=new Map();
- const routes=new Set();let wins=0,losses=0,min=Infinity;
- for(const p of L.start.keys())assert(opts.includes(p));
- function walk(i,moves){
-  if(i<pieces.length){
-   for(const p of opts)if(!map.has(p)){
-    map.set(p,pieces[i]);walk(i+1,moves+Number(L.start.get(p)!==pieces[i]));map.delete(p)
-   }
-   return
-  }
+ const cells=[...L.start.keys()],pieces=[...L.start.values()],floor=[...L.land.keys()];
+ assert(cells.every(p=>legal(p)));
+ assert([...L.layers.keys()].every(p=>legal(p)));
+ const routes=new Set(),scores=new Set();let wins=0,losses=0,min=Infinity;
+ function check(positions,moves){
+  const map=new Map(positions.map((p,j)=>[p,pieces[j]]));
+  assert.equal(map.size,pieces.length);
   for(const start of map.keys()){
-  const a=simulate(L,map,start);
-  if(a.left){losses++;continue}
-  routes.add(a.waves.map(w=>w.to).join(''));assert.equal(a.raised,0);
-  min=Math.min(min,moves);wins++;
-  assert.equal(a.waves.at(-1).to,'n');
-  assert.equal(a.waves.at(-1).order.length,L.land.size);
-  assert(simulate(L,map,[...map].find(([,k])=>k==='n')[0]).left>0);
-  assert(new Set(a.waves.map(w=>w.source)).size===a.waves.length);
+   const a=simulate(L,map,start);
+   if(a.left){losses++;continue}
+   routes.add(a.waves.map(w=>w.to).join(''));assert.equal(a.raised,0);
+   min=Math.min(min,moves);wins++;
+   assert.equal(a.waves.at(-1).to,'n');
+   assert.equal(a.waves.at(-1).order.length,L.land.size);
+   assert(simulate(L,map,positions[pieces.indexOf('n')]).left>0);
+   assert(new Set(a.waves.map(w=>w.source)).size===a.waves.length);
+   const score=a.waves.reduce((sum,w,j)=>sum+(j+1)*w.changes.size,0);
+   if(!scores.has(score))for(const follow of [true,false]){
+    assert.equal(sequence(a,follow).reduce((sum,e)=>sum+impactValue(e),0),score)
+   }
+   scores.add(score)
+  }
  }
+ // Exhaust the two introductory boards. Elsewhere test every one-move
+ // setup, plus a bounded set of two-move setups on Summit.
+ function walk(positions,j,moves){
+  if(j===cells.length)return check(positions,moves);
+  for(const p of floor)if(!positions.includes(p)){
+   walk([...positions,p],j+1,moves+Number(p!==cells[j]))
+  }
  }
- walk(0,0);assert(wins&&losses);console.log(L.name,wins,losses,min,[...routes].join(' '));
+ if(i<2)walk([],0,0);
+ else{
+  check(cells,0);
+  for(let j=0;j<cells.length;j++)for(const p of floor)if(!L.start.has(p)){
+   const moved=cells.slice();moved[j]=p;check(moved,1)
+  }
+  if(i===8){
+   const sites=[42,50,82,95,173];
+   assert(sites.every(p=>legal(p)&&!L.start.has(p)));
+   for(let j=0;j<cells.length;j++)for(let k=0;k<j;k++){
+    for(const p of sites)for(const q of sites)if(p!==q){
+     const moved=cells.slice();moved[j]=p;moved[k]=q;check(moved,2)
+    }
+   }
+  }
+ }
+ const [moves,orders,totals,ratio]=opening[i];
+ assert(wins&&losses);assert.equal(min,moves,L.name);
+ assert(routes.size>=orders&&scores.size>=totals,L.name+' replay options');
+ assert(Math.max(...scores)>=ratio*Math.min(...scores),L.name+' score spread');
+ console.log(L.name,wins,losses,min,routes.size,'orders',scores.size,'scores')
 }
 for(const i of [0,5,9,10]){const board=maps[i];assert.equal(simulate(board,board.start,[...board.start.keys()][0]).left,0)}
 const demo=simulate(maps[5],maps[5].start,44);
@@ -217,6 +250,28 @@ const early=simulate(maps[5],maps[5].start,53);
 assert(early.left>0);assert.equal(early.waves[0].changes.get(53).after,'p');
 const L=maps[0];assert.equal(simulate(L,L.start,11).left,0);assert(simulate(L,L.start,2).left>0)
 `,{assert,console,matchMedia:()=>({matches:false})});
+// Lessons follow the features, including when players skip ahead.
+vm.runInNewContext(s.slice(s.indexOf('let size='),s.indexOf('let zoom='))+s.slice(s.indexOf('const lessons='),s.indexOf("$('tipNext').onclick"))+`
+const first={};
+for(const [i,L] of maps.entries())for(const id of boardLessons(L)){
+ assert(lessons[id]?.[1]);first[id]??=i+1
+}
+assert.deepEqual(first,{strike:1,move:2,order:3,repeat:4,layers:6,buried:11,bomb:14,lock:25,shield:26});
+const elements={},$=id=>elements[id]??={replaceChildren(node){this.label=node.title}};
+const document={createElement:()=>({append(heading){this.title=heading.textContent}})};
+const saved=new Map(),localStorage={getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)};
+level=maps.at(-1);
+const pending=boardLessons(level);
+assert(['shield','lock','bomb','layers','buried','repeat'].every(id=>pending.includes(id)));
+for(const [i,id] of pending.entries()){
+ showBoardTip();assert(!$('tip').hidden);
+ assert.equal($('tipText').label,lessons[id][0]);assert.equal($('tipNext').hidden,i===pending.length-1)
+}
+shownTips.clear();showBoardTip();assert($('tip').hidden);
+localStorage.getItem=localStorage.setItem=()=>{throw Error('storage blocked')};
+level=maps[0];showBoardTip();assert(!$('tip').hidden);
+showBoardTip();assert($('tip').hidden)
+`,{assert,matchMedia:()=>({matches:false})});
 // Check continuity when a quarter turn is folded into the board coordinates.
 vm.runInNewContext(s.slice(s.indexOf('const lamp='),s.indexOf('function stackHeight'))+`
 const clamp=x=>Math.max(0,Math.min(1,x)),g={createLinearGradient:(...v)=>({v,addColorStop(){}})};
