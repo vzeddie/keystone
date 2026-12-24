@@ -91,13 +91,19 @@ h1 em{color:#d45e25;font-size:1.08em}
 #fast svg{width:19px;pointer-events:none}
 #fast[aria-pressed=true]{color:#18342f;background:#a3f1cc;border-color:#d8ffec;box-shadow:inset 0 3px 0 #1e554137;transform:translateY(1px)}
 nav.playing{gap:9px}
-#points{font-size:12px;font-weight:800;line-height:1.15;text-transform:uppercase;letter-spacing:.05em;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center}
+#points{display:flex;gap:10px;align-items:center;font-size:12px;font-weight:800;line-height:1.15;text-transform:uppercase;letter-spacing:.05em;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center}
 #total{font-size:21px;letter-spacing:-.035em;margin:0 3px}
-#factor{display:inline-block;border-radius:7px;padding:3px 6px;font-size:15px;background:#253e3b;color:#fff}
+.metric{font-size:10px;line-height:1.3}
+.metric strong{display:block;font-size:15px;padding:3px 5px;letter-spacing:0;border-radius:7px}
+#relayFactor{color:#135a4c;background:#b8f0d8;min-width:4em}
+#breakdown{display:block;text-align:center;margin:4px auto 0;padding:5px 10px;width:max-content;border-radius:6px;font-size:clamp(12px,2vw,15px);font-weight:750;background:#183734;color:#b8f0d8;font-variant-numeric:tabular-nums}
+#factor{background:#253e3b;color:#fff}
 #best{display:block;color:#566963;font-size:11px;margin-top:2px}
 #receipt{display:block;width:max-content;margin:-3px auto 0;background:#ffd373;color:#233735;padding:5px 15px;border-radius:5px;font-size:clamp(14px,3vw,20px);font-weight:850;position:relative}
-@media(max-width:560px){header h1{font-size:0;gap:0}header h1 svg{display:block;width:29px}#points{text-align:left;margin-right:auto}#total{font-size:18px}#points,#best{font-size:10px}#factor{font-size:13px;padding:3px 4px}}
-@media(max-width:355px){header h1{display:none}}
+@media(max-width:650px){header h1{font-size:0;gap:0}header h1 svg{display:block;width:29px}#points{gap:6px;margin-right:auto}#points>span:first-child{text-align:left}#total{font-size:18px}#points,#best{font-size:10px}.metric strong{font-size:13px;padding:3px 4px}}
+@media(max-width:445px){#scoreLabel{display:none}#points{gap:4px}#total{margin:0}#best{white-space:normal;letter-spacing:0}}
+@media(max-width:390px){header h1{display:none}}
+@media(max-width:355px){.metric{font-size:9px}.metric strong{font-size:12px}#total{font-size:16px}#points{gap:3px}}
 @media(max-width:600px){
  #palette:has(button:nth-child(10)){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:100%;gap:4px}
  #palette:has(button:nth-child(10)) button{min-width:0;padding:0 1px;gap:3px;font-size:11px;flex-direction:column}
@@ -210,6 +216,7 @@ html[data-theme=dark]{color-scheme:dark;--paper:#1c2c37;--line:#405460;--mist:#a
  #tip:not([hidden]) ~ #surface :is(#combo,#view){top:4px}
  #tip:not([hidden]) ~ #layers{top:155px}
 }
+.term-relay{color:#156853}[data-theme=dark] .term-relay{color:#8ce7c8}
 .term-pyramid{color:#7140a3}.term-strike{color:#a43c08}.term-null{color:#21608b}
 [data-theme=dark] .term-pyramid{color:#dfbdff}
 [data-theme=dark] .term-strike{color:#ffab70}
@@ -240,13 +247,15 @@ function setTheme(dark){
 }
 try{setTheme(localStorage.getItem('keystone.theme')!=='light')}catch{}
 </script></head>
-<body><main><header><h1><svg viewBox="0 0 40 40" fill="#203535"><path d="M2 11 20 1 38 11 20 21Z"/><path d="M2 14 18.5 23.5V39L2 29Z"/><path d="M21.5 23.5 38 14V29L21.5 39Z" fill="#e56d31"/><ellipse cx="20" cy="11" rx="7" ry="3.7" fill="#ece9de"/></svg>Keystone</h1><section id="points" aria-label="Puzzle score"><span>Score <b id="total">0</b> <strong id="factor">×1</strong></span><small id="best"></small></section><div><button id="sound" aria-label="Mute sound"></button><button id="help" aria-label="How to play"></button><button id="menu" aria-label="Menu" title="Menu"></button></div></header>
+<body><main><header><h1><svg viewBox="0 0 40 40" fill="#203535"><path d="M2 11 20 1 38 11 20 21Z"/><path d="M2 14 18.5 23.5V39L2 29Z"/><path d="M21.5 23.5 38 14V29L21.5 39Z" fill="#e56d31"/><ellipse cx="20" cy="11" rx="7" ry="3.7" fill="#ece9de"/></svg>Keystone</h1><section id="points" aria-label="Puzzle score"><span><span id="scoreLabel">Score </span><b id="total">0</b><small id="best"></small></span>
+<span class="metric">Wave<strong id="factor">×1</strong></span>
+<span class="metric">Relay<strong id="relayFactor">×1.00</strong></span></section><div><button id="sound" aria-label="Mute sound"></button><button id="help" aria-label="How to play"></button><button id="menu" aria-label="Menu" title="Menu"></button></div></header>
 <aside id="tip" aria-label="Board tip" hidden>
  <div id="tipText" role="status" aria-atomic="true"></div>
  <button id="tipNext" hidden>Next tip</button>
  <button id="tipClose" aria-label="Dismiss tip">✕</button>
 </aside>
-<section id="surface"><div id="victory" role="status" hidden><strong>Cleared!</strong><small id="receipt"></small></div><div id="combo"><span>COMBO</span><b id="count">0</b><span id="goal"></span></div><div id="inspection" role="status" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></div><canvas tabindex="0" aria-label="Nine by nine mechanical workbench. Arrow keys move the cursor, Enter picks up or places, Space strikes."></canvas><div id="view"><button id="angle" aria-label="Overhead view" aria-pressed="false"></button><button id="minus" aria-label="Zoom out">−</button><button id="fit" title="Fit board" aria-label="Fit board">100%</button><button id="plus" aria-label="Zoom in">+</button></div></section>
+<section id="surface"><div id="victory" role="status" hidden><strong>Cleared!</strong><small id="receipt"></small><small id="breakdown"></small></div><div id="combo"><span>COMBO</span><b id="count">0</b><span id="goal"></span></div><div id="inspection" role="status" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></div><canvas tabindex="0" aria-label="Nine by nine mechanical workbench. Arrow keys move the cursor, Enter picks up or places, Space strikes."></canvas><div id="view"><button id="angle" aria-label="Overhead view" aria-pressed="false"></button><button id="minus" aria-label="Zoom out">−</button><button id="fit" title="Fit board" aria-label="Fit board">100%</button><button id="plus" aria-label="Zoom in">+</button></div></section>
 <div id="layers" aria-label="Stack colors from top to bottom"></div><footer><div id="missions"><button id="levels" aria-haspopup="dialog"></button><button id="next">Next</button></div><div id="palette" aria-label="Choose a pyramid"></div><nav aria-label="Workbench controls"><button id="add"></button><i></i><button id="undo" title="Undo" aria-label="Undo"></button><button id="reset" aria-label="Restore starting layout" title="Restore starting layout"></button><i></i><button id="strike"></button><button hidden id="fast" aria-label="Hold for 4× speed" aria-pressed="false" aria-keyshortcuts="Space"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M1 4 12 12 1 20ZM12 4 23 12 12 20Z"/></svg>Hold 4×</button></nav></footer></main>
 <dialog id="library" aria-label="Choose a puzzle"><div class="tabs"><button id="story">Levels</button><button id="trials">Procedural</button><button id="dismiss" aria-label="Close">✕</button></div><div id="progressSummary" hidden></div><div id="boards"></div></dialog>
 <dialog id="settings"><h2>Keystone</h2>
@@ -288,7 +297,11 @@ try{setTheme(localStorage.getItem('keystone.theme')!=='light')}catch{}
  <p>For your first clear, leave both pieces in place and press <b class="term-strike">Strike</b>!</p>
  <form method="dialog"><button class="primary">Let me try</button></form>
 </dialog>
-<dialog id="instructions"><h2>Board tips</h2><div id="tipsHelp"></div><h2>Controls</h2><p>Tap a <b class="term-pyramid">Pyramid</b> or its color button, then tap an empty tile to move it. You can also drag it. The orange arrow marks your selection.</p><p>Press <b class="term-strike">Strike</b> to start. Hold <b>4×</b> or the spacebar during a chain to speed it up. Release to resume normal speed. Use <b>Edit setup</b> to return to your last arrangement. Tap a miniature stack to highlight its matches.</p><p>Each spiral hit earns the wave number in points, including repeat hits and <b class="term-null">Null</b>. Blasts score no points. Only clears save a best score on this device.</p><p>Tap <b>Top</b> to edit on a square grid. Tap <b>3D</b> to tilt back. <b class="term-strike">Strike</b> always returns to 3D. Enable Follow the chain in the menu for a close-up.</p><p>Twist two fingers or use the menu to rotate a quarter turn. Pinch or use − and + to zoom. Drag empty space or use two fingers to pan. Tap the percentage to fit the board.</p><p>With a keyboard, use the arrow keys, Enter to lift or place, Escape to cancel and Space to <b class="term-strike">Strike</b>.</p><form method="dialog"><button class="primary">Got it</button></form></dialog>
+<dialog id="instructions"><h2>Board tips</h2><div id="tipsHelp"></div><h2>Controls</h2><p>Tap a <b class="term-pyramid">Pyramid</b> or its color button, then tap an empty tile to move it. You can also drag it. The orange arrow marks your selection.</p><p>Press <b class="term-strike">Strike</b> to start. Hold <b>4×</b> or the spacebar during a chain to speed it up. Release to resume normal speed. Use <b>Edit setup</b> to return to your last arrangement. Tap a miniature stack to highlight its matches.</p><p><b>Impact</b> earns the wave number in points for every spiral hit, including repeat hits and <b class="term-null">Null</b>. Bomb blasts add no Impact.</p>
+<h2>Scoring a Relay</h2>
+<p>Each wave earns one <b class="term-relay">Relay</b> per kind of catch. A catch counts when that <b class="term-pyramid">Pyramid</b> fires. Catching three ordinary Pyramids in one wave earns one Relay. Catching them over three waves earns three.</p>
+<p>A wave can catch an ordinary Pyramid or one whose Shield broke. A Bomb blast can make either catch too. Each counts separately. Unearthing a buried Pyramid is the fifth kind. Cracking a Shield alone earns nothing.</p>
+<p>Your first Relay sets the multiplier to ×1.00. Each additional Relay adds 5% of Impact. Two Relays give ×1.05, three give ×1.10. The score rounds once to the nearest point. Only clears save a best score on this device.</p><h2>View</h2><p>Tap <b>Top</b> to edit on a square grid. Tap <b>3D</b> to tilt back. <b class="term-strike">Strike</b> always returns to 3D. Enable Follow the chain in the menu for a close-up.</p><p>Twist two fingers or use the menu to rotate a quarter turn. Pinch or use − and + to zoom. Drag empty space or use two fingers to pan. Tap the percentage to fit the board.</p><p>With a keyboard, use the arrow keys, Enter to lift or place, Escape to cancel and Space to <b class="term-strike">Strike</b>.</p><form method="dialog"><button class="primary">Got it</button></form></dialog>
 <script>
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),g=canvas.getContext('2d'),dialog=$('instructions');
 const icons={lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',shield:'M12 2 3 6l1 8 3 5 5 3 5-3 3-5 1-8z M12 7v10',grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',menu:'M3 6h18M3 12h18M3 18h18',sound:'M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14',silent:'M3 9h4l5-4v14l-5-4H3z M16 9l6 6m0-6-6 6',help:'M9 8a3.2 3.2 0 1 1 5.4 2.5Q12 12 12 14 M12 18v.25',add:'M12 4v16M4 12h16',remove:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',undo:'M9 5 3 11l6 6M4 11h10q7 0 7 8',reset:'M4 5v6h6M4 11a8 8 0 1 1 2 7',strike:'M14 2 4 14h7l-1 8 10-13h-7z',stop:'M5 5h14v14H5z',cancel:'M5 5l14 14M19 5 5 19'};
@@ -958,15 +971,34 @@ function adjacentTiles(L,p){
  }
  return cells
 }
+// Integer percentages keep half-point ties consistent in playback and saved results.
+function relayPercent(relays){return 100+5*Math.max(0,relays-1)}
+function relayLabel(relays){return '×'+(relayPercent(relays)/100).toFixed(2)}
+function scorePoints(impact,relays){return Math.round(impact*relayPercent(relays)/100)}
+function tally(result){
+ let impact=0,relays=0;
+ result.waves.forEach((wave,i)=>{
+  impact+=(i+1)*wave.changes.size;
+  if(wave.relay)relays++
+ });
+ return {impact,relays,score:result.left?0:scorePoints(impact,relays)}
+}
 function simulate(L,pieces,first){
  const floor=new Map(L.land),below=new Map(L.layers),waiting=[{p:first}],queued=new Set([first]),waves=[];
- const shells=traitCells(L,pieces,'shells');
+ const armored=traitCells(L,pieces,'shells'),shells=new Set(armored);
  if(shells.has(first)||isBomb(pieces.get(first)))return {waves,left:floor.size,raised:below.size};
  while(waiting.length){
-  const {p:source,hidden}=waiting.shift(),from=floor.get(source),to=hidden||pieces.get(source);
+  const {p:source,hidden,relay}=waiting.shift(),from=floor.get(source),to=hidden||pieces.get(source);
   if(!from||!to)break;
   const order=spiral(source,L.side).filter(p=>floor.get(p)===from),caught=[];
   const changes=new Map(),wave={source,from,to,order,caught,changes,hidden,blasts:[]};
+  // Reserve one credit per catch method in this wave. Award it only on activation.
+  const methods=new Set();
+  function enqueue(p,method,buriedColor){
+   waiting.push({p,hidden:buriedColor,relay:methods.has(method)?null:method});
+   methods.add(method);
+   caught.push(p)
+  }
   function catchPiece(p,blast){
    if(!pieces.has(p)||queued.has(p))return;
    if(shells.delete(p)){
@@ -977,9 +1009,10 @@ function simulate(L,pieces,first){
    queued.add(p);
    const k=pieces.get(p);
    if(isBomb(k))wave.blasts.push({p,cracks:[],color:k.toLowerCase(),cells:adjacentTiles(L,p)});
-   else{waiting.push({p});caught.push(p)}
+   else enqueue(p,(blast?'blast':'wave')+(armored.has(p)?'-shield':''))
   }waves.push(wave);
   if(from===to)break;
+  if(relay)wave.relay=relay;
   for(const p of order){
    const old=below.get(p)||'',after=old[0]||to;
    changes.set(p,{after,depth:old.length});
@@ -990,7 +1023,7 @@ function simulate(L,pieces,first){
    if(old.length===1&&L.buried.has(p)&&to!=='n'){
     const hidden=L.buried.get(p);
     changes.get(p).emerge=hidden;
-    waiting.push({p,hidden});caught.push(p)
+    enqueue(p,'buried',hidden)
    }
   }
   // Newly ignited bombs join the end of this wave. Each fuse burns once.
@@ -1048,7 +1081,7 @@ function makeTrial(round,random=Math.random,verify){
   const layout=a=>new Map(a.map((p,i)=>[p,keys[i]]));
   const score=a=>{
    const r=simulate(L,layout(a),a[0]);
-   return r.left?0:r.waves.reduce((sum,w,i)=>sum+(i+1)*w.changes.size,0)
+   return tally(r).score
   };
   const base=score(pos);if(!base)continue;
   const free=[...L.land.keys()].filter(p=>!pos.includes(p)&&!L.layers.has(p));
@@ -1255,6 +1288,7 @@ function layerGuide(){
 const lessons={
  strike:['Start a chain','Press Strike to repaint all tiles matching the one under your Pyramid. Null clears one color and ends the chain.'],
  move:['Move a Pyramid','Tap a Pyramid, then an empty tile. The orange arrow marks your starter. Tap another Pyramid to change it.'],
+ relay:['Relay bonus','Catch Pyramids in different waves to build your Relay multiplier. The first Relay starts at ×1.00. Each extra one adds 5% when the Pyramid fires.'],
  order:['Wave order','Each wave spirals outward. Pyramids fire in the order they’re caught. Try changing which one goes first.'],
  repeat:['Matching Pyramids','Each copy can fire once. Change colors between them. A Pyramid on its own color stops the chain.'],
  layers:['Layers','Each hit peels off the top tile and reveals the color below. Tap a miniature stack to highlight its matches.'],
@@ -1267,7 +1301,7 @@ function boardLessons(L){
  const keys=[...L.start.values()],pieces=keys.filter(k=>!isBomb(k));
  const ids=[];
  if(L===maps[0])ids.push('strike');
- if(L===maps[1])ids.push('move');
+ if(L===maps[1])ids.push('move','relay');
  if(L===maps[2])ids.push('order');
  if(L.shells?.length)ids.push('shield');
  if(L.fixed?.length)ids.push('lock');
@@ -1283,9 +1317,9 @@ function unseenTip(id){
  try{return localStorage.getItem('keystone.tip.1.'+id)!=='seen'}catch{return true}
 }
 function appendTerms(parent,text){
- for(const word of text.split(/\b(Pyramids?|Strike|Null)\b/)){
+ for(const word of text.split(/\b(Pyramids?|Strike|Null|Relay)\b/)){
   if(!word)continue;
-  if(!/^(Pyramids?|Strike|Null)$/.test(word)){parent.append(word);continue}
+  if(!/^(Pyramids?|Strike|Null|Relay)$/.test(word)){parent.append(word);continue}
   const term=document.createElement('b');
   term.className='term-'+word.toLowerCase().replace(/s$/,'');
   term.textContent=word;parent.append(term)
@@ -1439,7 +1473,7 @@ function sequence(result,follow){
    // Restart the pitch curve at each relay, then follow acceleration and wave progress.
    const speed=clamp((startBeat-base)/Math.max(.001,startBeat-fastest));
    const pitch=.87+.64*speed+.19*j/Math.max(1,order.length-1);
-   events.push({entry:order[j-1]??order[1]??p,rise:Math.max(0,j-12)/34,pitch,beat:base,finale,hidden:wave.hidden,p,from,to,t,source,wave:i,first:j===0,...wave.changes.get(p)});
+   events.push({entry:order[j-1]??order[1]??p,rise:Math.max(0,j-12)/34,pitch,beat:base,finale,hidden:wave.hidden,p,from,to,t,source,wave:i,first:j===0,relay:j===0&&wave.relay,...wave.changes.get(p)});
    if(events.at(-1).crack){events.at(-1).hold=310;t+=310}
    if(events.at(-1).emerge){
     const e=events.at(-1);
@@ -1515,17 +1549,21 @@ function strike(){
  if(spin)updateSpin(spin.start+350);
  held=drag=null;hover=-1;cleared=false;combo(0);
  const result=simulate(level,colors,origin),follow=$('follow').checked,events=sequence(result,follow);
- if(level.trial&&!commitRound(result,events))return;
+ if(level.trial&&!commitRound(result))return;
  styleWaves(events);
  const start=view||flight?turn(0,true):now();
  const finaleAt=events.find(e=>e.finale)?.t??Infinity;
- run={cracked:new Map(),score:0,result,events,follow,start,clock:{anchor:start,offset:0,rate:1},finaleAt,risen:new Map(),next:0,hits:new Map(),spent:new Set(),queued:new Set(),floor:new Map(level.land),below:new Map(level.layers),falls:new Map(),duration:events.at(-1).t+(result.left?900:1020)};
+ run={cracked:new Map(),impact:0,relays:0,result,events,follow,start,clock:{anchor:start,offset:0,rate:1},finaleAt,risen:new Map(),next:0,hits:new Map(),spent:new Set(),queued:new Set(),floor:new Map(level.land),below:new Map(level.layers),falls:new Map(),duration:events.at(-1).t+(result.left?900:1020)};
  ui()
 }
 function end(done){
- const {result,spent,below,floor,score,cracked,risen=new Map()}=run;run=null;shake=0;dust=[];cleared=done&&!result.left;
+ const {result,spent,below,floor,cracked,risen=new Map()}=run;run=null;shake=0;dust=[];cleared=done&&!result.left;
 
- if(cleared&&!level.trial)recordClear(score);
+ if(cleared){
+  const summary=tally(result);
+  if(!level.trial)recordClear(summary.score);
+  $('breakdown').textContent='Impact '+summary.impact.toLocaleString()+' · '+summary.relays+' Relay'+(summary.relays===1?'':'s')+' '+relayLabel(summary.relays)
+ }
  if(!done)combo(0);
  if(done&&!cleared){
   // The editor still owns colors, origin and history. Only the visible terrain changes.
@@ -1599,8 +1637,13 @@ function advance(t){
   if(e.after==='n')run.floor.delete(e.p);else if(e.after)run.floor.set(e.p,e.after);
   shake=reduce?0:e.first?6:Math.min(5,1+run.next*.1);
   impactSound(e,x/440);
-  run.score+=impactValue(e);
-  $('total').textContent=run.score.toLocaleString();
+  if(e.relay){
+   const chip=$('relayFactor');
+   chip.textContent=relayLabel(++run.relays);
+   if(!reduce)chip.animate([{transform:'scale(1.16)',backgroundColor:'#ffdb86'},{transform:'none'}],{duration:360,easing:'ease-out'})
+  }
+  run.impact+=impactValue(e);
+  $('total').textContent=scorePoints(run.impact,run.relays).toLocaleString();
   if(e.first&&impactValue(e)){
    const chip=$('factor');
    chip.textContent='×'+(e.wave+1);chip.style.backgroundColor=tiles[e.to][4];
@@ -1657,7 +1700,7 @@ function campaignSummary(){
 }
 function combo(n,color='#b64a15'){
  if(!n){
-  $('total').textContent='0';$('factor').textContent='×1';$('factor').style.backgroundColor='';
+  $('total').textContent='0';$('relayFactor').textContent=relayLabel(0);$('factor').textContent='×1';$('factor').style.backgroundColor='';
   const {best}=bestScore();$('best').textContent='Best '+(best?best.toLocaleString():'—')
  }
  const el=$('combo');
@@ -2500,16 +2543,17 @@ function restoreRound(restart){
  }
  if(result){
   review={submitted:true,risen:new Map()};
-  $('total').textContent=result.score.toLocaleString();$('factor').textContent='×'+result.waves
+  $('total').textContent=result.score.toLocaleString();$('factor').textContent='×'+result.waves;
+  $('relayFactor').textContent=result.relays==null?'—':relayLabel(result.relays)
  }
 }
-function commitRound(result,events){
+function commitRound(result){
  const current=stored?readSeries():series;
  if(current&&(current.id!==series.id||current.results.length!==round)){
   series=current;openRound(Math.min(19,current.results.length));openLibrary(true);return false
  }
  if(series.results.length!==round)return false;
- series.results.push({...snapshot(),score:result.left?0:events.reduce((sum,e)=>sum+impactValue(e),0),left:result.left,waves:result.waves.length});
+ series.results.push({...snapshot(),...tally(result),left:result.left,waves:result.waves.length});
  delete series.draft;saveSeries();return true
 }
 function trialUI(){
@@ -2654,7 +2698,7 @@ $('eraseProgress').onclick=()=>{
  series=archive=trialBoard=null;round=-1;stored=persistent;
  $('resetConfirm').close();$('settings').close();closeLibrary();
  $('boards').replaceChildren();$('progressSummary').replaceChildren();
- $('receipt').textContent='';
+ $('receipt').textContent=$('breakdown').textContent='';
  $('sessionReset').hidden=persistent;
  rememberTip('strike');
  loadLevel(0);
