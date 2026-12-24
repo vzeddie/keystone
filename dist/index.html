@@ -202,6 +202,29 @@ html[data-theme=dark]{color-scheme:dark;--paper:#1c2c37;--line:#405460;--mist:#a
  #tip:not([hidden]) ~ #surface :is(#combo,#view){top:4px}
  #tip:not([hidden]) ~ #layers{top:155px}
 }
+.term-pyramid{color:#7140a3}.term-strike{color:#a43c08}.term-null{color:#21608b}
+[data-theme=dark] .term-pyramid{color:#dfbdff}
+[data-theme=dark] .term-strike{color:#ffab70}
+[data-theme=dark] .term-null{color:#acd9ff}
+#welcome{width:436px;max-width:94vw;max-height:94svh;padding:clamp(15px,3vh,24px);overflow-y:auto}
+#welcome h2{outline:none;font-size:clamp(21px,5vw,26px)}
+#welcome p{line-height:1.4;margin:10px 0;font-size:15px}
+#welcome em{font-weight:700}
+#welcome .primary{margin-top:5px}
+#demo{position:relative;margin:12px 0;border-radius:13px;overflow:hidden;background:#101f2b}
+#demo img{display:block;width:100%;height:clamp(128px,26svh,222px);object-fit:contain}
+#demoToggle{position:absolute;right:3px;bottom:3px;width:44px;padding:0;color:#fff;background:#203847;border:1px solid #ffffff35}
+#demoToggle:hover{background:#325264}
+@media(max-height:680px){
+ #welcome p{font-size:14px;margin:7px 0}
+ #demo{margin:8px 0}
+}
+@media(max-height:490px) and (orientation:landscape){
+ #welcome{width:740px}
+ #demo{float:right;width:42%;margin:0 0 8px 16px}
+ #demo img{height:165px}
+ #welcome form{clear:both}
+}
 </style><script type="text/javascript">
 function setTheme(dark){
  document.documentElement.dataset.theme=dark?'dark':'light';
@@ -233,7 +256,20 @@ try{setTheme(localStorage.getItem('keystone.theme')!=='light')}catch{}
 <dt>Commit SHA</dt><dd><a id="revision" target="_blank" rel="noopener"><code id="shortSha">Local build</code></a></dd></dl>
 <p>Vince directed the game’s design and playtesting. AI tools were used extensively to build Keystone, including the code, visual effects, sound effects and puzzle design.</p>
 <form method="dialog"><button class="primary">Back</button></form></dialog>
-<dialog id="instructions"><h2>Board tips</h2><div id="tipsHelp"></div><h2>Controls</h2><p>Tap a piece or its color button, then tap an empty tile to move it. You can also drag it. The orange arrow marks your selection.</p><p>Press <b>Strike</b> to start. Hold <b>4×</b> or the spacebar during a chain to speed it up. Release to resume normal speed. Use <b>Edit setup</b> to return to your last arrangement. Tap a miniature stack to highlight its matches.</p><p>Each spiral hit earns the wave number in points, including repeat hits and Null. Blasts score no points. Only clears save a best score on this device.</p><p>Tap <b>Top</b> to edit on a square grid. Tap <b>3D</b> to tilt back. Strike always returns to 3D. Enable Follow the chain in the menu for a close-up.</p><p>Twist two fingers or use the menu to rotate a quarter turn. Pinch or use − and + to zoom. Drag empty space or use two fingers to pan. Tap the percentage to fit the board.</p><p>With a keyboard, use the arrow keys, Enter to lift or place, Escape to cancel and Space to strike.</p><form method="dialog"><button class="primary">Got it</button></form></dialog>
+<dialog id="welcome" aria-labelledby="welcomeTitle">
+ <h2 id="welcomeTitle" tabindex="-1" autofocus>Welcome to Keystone!</h2>
+ <p>Clear the whole board with one <b class="term-strike">Strike</b>.</p>
+ <div id="demo">
+  <img id="firstWash" width="400" height="236" alt="The purple Pyramid turns all mint tiles purple, then Null clears every purple tile.">
+  <button id="demoToggle" type="button" aria-label="Play demo"></button>
+ </div>
+ <p>You can move each <b class="term-pyramid">Pyramid</b> to any empty tile. Then pick one to <b class="term-strike">Strike</b>.</p>
+ <p>It changes every tile matching the color it’s <em>on</em> to the color it <em>is</em>. Other <b class="term-pyramid">Pyramids</b> caught in the wave fire in turn, creating a chain reaction.</p>
+ <p>Here, the purple <b class="term-pyramid">Pyramid</b> turns mint tiles purple. Then <b class="term-null">Null</b> clears them all.</p>
+ <p>For your first clear, leave both pieces in place and press <b class="term-strike">Strike</b>!</p>
+ <form method="dialog"><button class="primary">Let me try</button></form>
+</dialog>
+<dialog id="instructions"><h2>Board tips</h2><div id="tipsHelp"></div><h2>Controls</h2><p>Tap a <b class="term-pyramid">Pyramid</b> or its color button, then tap an empty tile to move it. You can also drag it. The orange arrow marks your selection.</p><p>Press <b class="term-strike">Strike</b> to start. Hold <b>4×</b> or the spacebar during a chain to speed it up. Release to resume normal speed. Use <b>Edit setup</b> to return to your last arrangement. Tap a miniature stack to highlight its matches.</p><p>Each spiral hit earns the wave number in points, including repeat hits and <b class="term-null">Null</b>. Blasts score no points. Only clears save a best score on this device.</p><p>Tap <b>Top</b> to edit on a square grid. Tap <b>3D</b> to tilt back. <b class="term-strike">Strike</b> always returns to 3D. Enable Follow the chain in the menu for a close-up.</p><p>Twist two fingers or use the menu to rotate a quarter turn. Pinch or use − and + to zoom. Drag empty space or use two fingers to pan. Tap the percentage to fit the board.</p><p>With a keyboard, use the arrow keys, Enter to lift or place, Escape to cancel and Space to <b class="term-strike">Strike</b>.</p><form method="dialog"><button class="primary">Got it</button></form></dialog>
 <script>
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),g=canvas.getContext('2d'),dialog=$('instructions');
 const icons={lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',shield:'M12 2 3 6l1 8 3 5 5 3 5-3 3-5 1-8z M12 7v10',grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',menu:'M3 6h18M3 12h18M3 18h18',sound:'M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14',silent:'M3 9h4l5-4v14l-5-4H3z M16 9l6 6m0-6-6 6',help:'M9 8a3.2 3.2 0 1 1 5.4 2.5Q12 12 12 14 M12 18v.25',add:'M12 4v16M4 12h16',remove:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',undo:'M9 5 3 11l6 6M4 11h10q7 0 7 8',reset:'M4 5v6h6M4 11a8 8 0 1 1 2 7',strike:'M14 2 4 14h7l-1 8 10-13h-7z',stop:'M5 5h14v14H5z',cancel:'M5 5l14 14M19 5 5 19'};
@@ -1198,15 +1234,15 @@ function layerGuide(){
 }
 // Detect features on the board itself so level selection and procedural runs work too.
 const lessons={
- strike:['Start a chain','Press Strike to repaint all tiles matching the one under your pyramid. Null clears one color and ends the chain.'],
- move:['Move a pyramid','Tap a pyramid, then an empty tile. The orange arrow marks your starter. Tap another pyramid to change it.'],
+ strike:['Start a chain','Press Strike to repaint all tiles matching the one under your Pyramid. Null clears one color and ends the chain.'],
+ move:['Move a Pyramid','Tap a Pyramid, then an empty tile. The orange arrow marks your starter. Tap another Pyramid to change it.'],
  order:['Wave order','Each wave spirals outward. Pyramids fire in the order they’re caught. Try changing which one goes first.'],
- repeat:['Matching pyramids','Each copy can fire once. Change colors between them. A pyramid on its own color stops the chain.'],
+ repeat:['Matching Pyramids','Each copy can fire once. Change colors between them. A Pyramid on its own color stops the chain.'],
  layers:['Layers','Each hit peels off the top tile and reveals the color below. Tap a miniature stack to highlight its matches.'],
- buried:['Buried pyramids','A triangle in the stack guide marks a buried pyramid. Expose its last layer before Null to bring it into the chain.'],
+ buried:['Buried Pyramids','A triangle in the stack guide marks a buried Pyramid. Expose its last layer before Null to bring it into the chain.'],
  bomb:['Bombs','Pick up a bomb to see its reach. A wave sets it off, repainting its neighbors and triggering nearby pieces.'],
- lock:['Gold locks','Locked pyramids stay put. You can still start a chain with one or catch it in a wave.'],
- shield:['Blue shields','You can move this pyramid. A wave or blast breaks its shield. A second hit triggers it.']
+ lock:['Gold locks','Locked Pyramids stay put. You can still start a chain with one or catch it in a wave.'],
+ shield:['Blue shields','You can move this Pyramid. A wave or blast breaks its shield. A second hit triggers it.']
 };
 function boardLessons(L){
  const keys=[...L.start.values()],pieces=keys.filter(k=>!isBomb(k));
@@ -1227,11 +1263,24 @@ function unseenTip(id){
  if(shownTips.has(id))return false;
  try{return localStorage.getItem('keystone.tip.1.'+id)!=='seen'}catch{return true}
 }
+function appendTerms(parent,text){
+ for(const word of text.split(/\b(Pyramids?|Strike|Null)\b/)){
+  if(!word)continue;
+  if(!/^(Pyramids?|Strike|Null)$/.test(word)){parent.append(word);continue}
+  const term=document.createElement('b');
+  term.className='term-'+word.toLowerCase().replace(/s$/,'');
+  term.textContent=word;parent.append(term)
+ }
+}
 function lessonText(id){
  const [title,text]=lessons[id],heading=document.createElement('strong');
- heading.textContent=title;
+ appendTerms(heading,title);
  const line=document.createElement('span');
- line.append(heading,text);return line
+ line.append(heading);appendTerms(line,text);return line
+}
+function rememberTip(id){
+ shownTips.add(id);
+ try{localStorage.setItem('keystone.tip.1.'+id,'seen')}catch{}
 }
 function showBoardTip(){
  const [id,next]=boardLessons(level).filter(unseenTip);
@@ -1239,8 +1288,7 @@ function showBoardTip(){
  if(!id)return;
  $('tipNext').hidden=!next;
  $('tipText').replaceChildren(lessonText(id));
- shownTips.add(id);
- try{localStorage.setItem('keystone.tip.1.'+id,'seen')}catch{}
+ rememberTip(id)
 }
 $('tipNext').onclick=()=>{
  showBoardTip();
@@ -2557,5 +2605,37 @@ $('next').onclick=nextBoard;
 // Optional audition starts with the new effects, then resumes normal shuffling.
 if(new URLSearchParams(location.search).get('showcase')==='swordfall')bag=['swordfall'];
 else if(new URLSearchParams(location.search).has('showcase'))bag=['explosion','glitch','swordfall','stripes','magic','lift'];
-const mode=new URLSearchParams(location.search).get('mode');if(mode==='run'&&series)openRound(Math.min(19,series.results.length));else loadLevel(mode==='forge'?forgeChapter:mode==='lab'?labChapter:mode==='score'?scoreChapter:mode==='bomb'?bombChapter:mode==='echo'?9:mode==='campaign'?22:mode==='orchid'?38:mode==='finale'?49:mode==='layers'?5:0);if(mode==='run'&&(!series||series.results.length===20))openLibrary(true);requestAnimationFrame(draw)
+// The welcome belongs to a fresh campaign. Keep chapter and run links direct.
+const welcomeKey='keystone.welcome.1';
+function needsWelcome(mode){
+ if(mode||series||pastRuns().length)return false;
+ try{if(localStorage.getItem(welcomeKey)==='seen')return false}catch{}
+ return !maps.some(board=>bestScore(board).won)
+}
+function setDemo(playing){
+ const asset=playing?'first-wash.gif':'first-wash.webp';
+ $('firstWash').src=embedded[asset]||asset;
+ const button=$('demoToggle');
+ button.setAttribute('aria-label',playing?'Stop demo':'Play demo');
+ button.innerHTML=playing?icon('stop'):'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3v18l15-9Z"/></svg>';
+ button.onclick=()=>setDemo(!playing)
+}
+function showWelcome(){
+ const welcome=$('welcome');
+ setDemo(!reduce);
+ welcome.onclose=()=>{
+  $('firstWash').removeAttribute('src');
+  $('strike').focus({preventScroll:true})
+ };
+ welcome.showModal();
+ try{localStorage.setItem(welcomeKey,'seen')}catch{}
+}
+const mode=new URLSearchParams(location.search).get('mode');
+const intro=needsWelcome(mode);
+if(intro)rememberTip('strike');
+if(mode==='run'&&series)openRound(Math.min(19,series.results.length));
+else loadLevel(mode==='forge'?forgeChapter:mode==='lab'?labChapter:mode==='score'?scoreChapter:mode==='bomb'?bombChapter:mode==='echo'?9:mode==='campaign'?22:mode==='orchid'?38:mode==='finale'?49:mode==='layers'?5:0);
+if(intro)showWelcome();
+if(mode==='run'&&(!series||series.results.length===20))openLibrary(true);
+requestAnimationFrame(draw)
 </script></body></html>
