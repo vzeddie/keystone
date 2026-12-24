@@ -1,0 +1,83 @@
+name: Release
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**']
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump (auto uses the merged PR label or defaults to minor)
+        type: choice
+        options: [auto, major, minor, patch]
+        default: auto
+
+permissions: {}
+concurrency:
+  group: keystone-release-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check puzzles, scoring, saves and version bumps
+        run: |
+          node test.cjs
+          bash test/next-version.test.sh
+      - name: Claim version
+        id: version
+        env:
+          BUMP: ${{ inputs.bump }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/next-version.sh
+      - name: Build one offline file for both destinations
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: node build.cjs "$VERSION"
+      - name: Publish HTML release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          cp site/index.html "keystone-$VERSION.html"
+          cp site/index.html keystone.html
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            gh release upload "$VERSION" "keystone-$VERSION.html" keystone.html --clobber
+          else
+            gh release create "$VERSION" "keystone-$VERSION.html" keystone.html --verify-tag --title "$VERSION" --generate-notes
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  pages:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check current branch tip
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$head" = "$GITHUB_SHA" ]; then echo "deploy=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/deploy-pages@v4
+        if: steps.current.outputs.deploy == 'true'
+        id: deployment
