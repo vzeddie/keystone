@@ -257,8 +257,15 @@ for(const [i,L] of maps.entries())for(const id of boardLessons(L)){
  assert(lessons[id]?.[1]);first[id]??=i+1
 }
 assert.deepEqual(first,{strike:1,move:2,order:3,repeat:4,layers:6,buried:11,bomb:14,lock:25,shield:26});
-const elements={},$=id=>elements[id]??={replaceChildren(node){this.label=node.title}};
-const document={createElement:()=>({append(heading){this.title=heading.textContent}})};
+const elements={},$=id=>elements[id]??={replaceChildren(node){this.label=node.children[0].textContent}};
+const document={createElement:()=>({textContent:'',children:[],append(node){
+ this.children.push(node);this.textContent+=typeof node==='string'?node:node.textContent
+}})};
+const sample=document.createElement('span');
+appendTerms(sample,'Pyramid, Pyramids, Strike and Null');
+assert.equal(sample.textContent,'Pyramid, Pyramids, Strike and Null');
+assert.deepEqual(sample.children.filter(n=>n.className).map(n=>n.className),
+ ['term-pyramid','term-pyramid','term-strike','term-null']);
 const saved=new Map(),localStorage={getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)};
 level=maps.at(-1);
 const pending=boardLessons(level);
@@ -504,3 +511,45 @@ checkSave('assert.equal(bestScore().best,900);assert.equal(bestScore().last,400)
 checkSave('assert.equal(campaignSummary().clears,2);assert.equal(campaignSummary().total,1120)');
 checkSave('recordClear(1234);assert.equal(pendingSaves.size,1);assert.equal(bestScore().last,1234)',{...storage,setItem(){throw Error('disabled')}});
 checkSave('assert.equal(bestScore().best,900);assert.equal(bestScore().last,400)');
+
+// Run the actual startup path with fresh, returning and storage-blocked profiles.
+const onboarding=s.slice(s.indexOf('const lessons='),s.indexOf('function appendTerms('))+
+ s.slice(s.indexOf('function rememberTip('),s.indexOf('function showBoardTip('))+
+ s.slice(s.indexOf('const trialKey='),s.indexOf('function saveSeries('))+
+ saveCode+s.slice(s.indexOf('const welcomeKey='));
+function launch(data={},search='',reduce=false){
+ const elements={},$=id=>elements[id]??={
+  setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]},
+  showModal(){this.open=true},focus(){this.focused=true}
+ };
+ const localStorage=Object.assign({
+  getItem(k){if(!data)throw Error('blocked');return this[k]??null},
+  setItem(k,v){if(!data)throw Error('blocked');data[k]=this[k]=v}
+ },data);
+ vm.runInNewContext(onboarding+`
+  function loadLevel(i){loaded=i;tip=unseenTip('strike')}
+  function openLibrary(){library=true}
+  function openRound(){library=true}
+  result.push(loaded,tip,library)
+ `,{localStorage,location:{search},URLSearchParams,reduce,$,embedded:{},icon:k=>k,
+  maps:[{name:'First wash'},{name:'Undertow'}],loaded:null,tip:false,library:false,
+  requestAnimationFrame(){},draw(){},result:elements.state=[]});
+ return elements
+}
+const fresh={'keystone.theme':'light'},intro=launch(fresh);
+assert(intro.welcome.open);assert.deepEqual(intro.state,[0,false,false]);
+assert.equal(intro.firstWash.src,'first-wash.gif');
+intro.demoToggle.onclick();assert.equal(intro.firstWash.src,'first-wash.webp');
+intro.demoToggle.onclick();assert.equal(intro.firstWash.src,'first-wash.gif');
+intro.welcome.onclose();assert(intro.strike.focused);assert(!intro.firstWash.src);
+assert(!launch(fresh).welcome);
+assert.equal(launch({},'',true).firstWash.src,'first-wash.webp');
+assert(launch(null).welcome.open);
+for(const profile of [
+ {'keystone.clear.1.Undertow':'{"best":139,"last":139}'},
+ {'knockworks2.best.First wash':'43'},
+ {'knockworks2.trials.1':'{"results":[]}'},
+ {'knockworks2.trials.1.past.99':'{}'}
+])assert(!launch(profile).welcome);
+assert(!launch({},'?mode=layers').welcome);
+assert(!launch({},'?mode=run').welcome);
