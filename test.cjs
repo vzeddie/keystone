@@ -516,25 +516,45 @@ checkSave('assert.equal(bestScore().best,900);assert.equal(bestScore().last,400)
 const onboarding=s.slice(s.indexOf('const lessons='),s.indexOf('function appendTerms('))+
  s.slice(s.indexOf('function rememberTip('),s.indexOf('function showBoardTip('))+
  s.slice(s.indexOf('const trialKey='),s.indexOf('function saveSeries('))+
- saveCode+s.slice(s.indexOf('const welcomeKey='));
+ saveCode+s.slice(s.indexOf('function clearProgress('));
 function launch(data={},search='',reduce=false){
  const elements={},$=id=>elements[id]??={
   setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]},
-  showModal(){this.open=true},focus(){this.focused=true}
+  showModal(){this.open=true},close(){this.open=false},replaceChildren(){},focus(){this.focused=true}
  };
  const localStorage=Object.assign({
+  removeItem(k){delete data[k];delete this[k]},
   getItem(k){if(!data)throw Error('blocked');return this[k]??null},
   setItem(k,v){if(!data)throw Error('blocked');data[k]=this[k]=v}
  },data);
- vm.runInNewContext(onboarding+`
+ const disk=data?localStorage:new Proxy(localStorage,{ownKeys(){throw Error('blocked')}});
+ const resetState=vm.runInNewContext(`
+  const fingers=new Map();
+  let shake=0,moving=false,twist=null,run=null;
+  function closeLibrary(){library=false}
+ `+onboarding+`
   function loadLevel(i){loaded=i;tip=unseenTip('strike')}
   function openLibrary(){library=true}
   function openRound(){library=true}
-  result.push(loaded,tip,library)
- `,{localStorage,location:{search},URLSearchParams,reduce,$,embedded:{},icon:k=>k,
+  result.push(loaded,tip,library);
+  ({
+   seed(){
+    run={};round=4;archive={};trialBoard={};
+    records.set('keystone.clear.1.First wash',{best:43,last:43});
+    pendingSaves.add('keystone.clear.1.First wash');
+    shownTips.add('layers')
+   },
+   verify(){
+    assert.equal(loaded,0);assert(!tip&&!library);
+    assert(!run&&!series&&!archive&&!trialBoard&&round===-1);
+    assert(!pendingSaves.size&&!records.size&&!campaignSummary().clears);
+    assert(unseenTip('layers'));assert(!unseenTip('strike'))
+   }
+  })
+ `,{assert,localStorage:disk,location:{search},URLSearchParams,reduce,$,embedded:{},icon:k=>k,
   maps:[{name:'First wash'},{name:'Undertow'}],loaded:null,tip:false,library:false,
   requestAnimationFrame(){},draw(){},result:elements.state=[]});
- return elements
+ return Object.assign(elements,{resetState})
 }
 const fresh={'keystone.theme':'light'},intro=launch(fresh);
 assert(intro.welcome.open);assert.deepEqual(intro.state,[0,false,false]);
@@ -553,3 +573,25 @@ for(const profile of [
 ])assert(!launch(profile).welcome);
 assert(!launch({},'?mode=layers').welcome);
 assert(!launch({},'?mode=run').welcome);
+
+// Only the second action erases progress. Keep preferences and unrelated games.
+const prefs={'keystone.theme':'light','knockworks2.follow':'off','other.save':'keep'};
+const progress={...prefs,'keystone.clear.1.Undertow':'{"best":139,"last":139}',
+ 'knockworks2.best.First wash':'43','keystone.tip.1.layers':'seen','keystone.welcome.1':'seen',
+ 'knockworks2.trials.1':'{"results":[],"draft":{}}','knockworks2.trials.1.past.99':'{}',
+ 'knockworks2.trials.1.past.100':'{}'};
+const game=launch(progress),before={...progress};
+game.resetState.seed();
+game.resetGame.onclick();assert(game.resetConfirm.open);game.resetConfirm.close();
+assert.deepEqual(progress,before);
+game.resetGame.onclick();game.eraseProgress.onclick();game.resetState.verify();
+assert(!game.resetConfirm.open&&!game.settings.open&&game.welcome.open);
+assert.deepEqual(progress,{...prefs,'keystone.welcome.1':'seen','keystone.tip.1.strike':'seen'});
+assert(!launch(progress).welcome);
+const locked=launch({'keystone.welcome.1':'seen',removeItem(){throw Error('read-only')}});
+locked.resetGame.onclick();locked.eraseProgress.onclick();
+assert(locked.resetConfirm.open&&!locked.resetError.hidden&&!locked.welcome);
+
+const session=launch(null,'?mode=layers');
+session.resetState.seed();session.resetGame.onclick();session.eraseProgress.onclick();
+session.resetState.verify();assert(session.welcome.open&&!session.sessionReset.hidden);

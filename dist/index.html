@@ -31,6 +31,14 @@ footer{gap:8px}
 #settings .pair{display:flex;gap:6px;margin-bottom:20px}
 #settings .pair button{background:#e3e9de;padding:0 8px}
 #settings h2{font-size:22px}
+#resetGame{border:1px solid #c05a51;color:#9f3028;margin-bottom:14px}
+[data-theme=dark] #resetGame{color:#ffada4;border-color:#a95751}
+#resetConfirm{width:min(390px,92vw)}
+#resetConfirm form{display:flex;gap:10px;flex-wrap:wrap}
+#resetConfirm button{flex:1;border:1px solid #80999677}
+#eraseProgress{background:#b12f29;color:white}
+#eraseProgress:hover{background:#94221e}
+#resetError{font-weight:700}
 @media(max-width:390px){header{padding-inline:9px;gap:4px}header div{gap:3px}h1{gap:5px;font-size:21px}}
 @media(max-width:338px){header h1 svg{display:none}}
 #missions{display:flex;gap:8px;align-items:center;justify-content:center;font-size:14px;font-weight:660}
@@ -248,7 +256,17 @@ try{setTheme(localStorage.getItem('keystone.theme')!=='light')}catch{}
 <b>Rotate board</b><p>Twist two fingers or use these controls.</p>
 <div class="pair"><button id="left">↶ Left</button><button id="right">↷ Right</button></div>
 <button id="info" aria-haspopup="dialog">About Keystone</button>
+<button id="resetGame" aria-haspopup="dialog">Reset Game</button>
 <form method="dialog"><button class="primary">Done</button></form></dialog>
+<dialog id="resetConfirm" aria-labelledby="resetTitle" aria-describedby="resetWarning">
+ <h2 id="resetTitle">Reset Game?</h2>
+ <p id="resetWarning">This permanently erases all Keystone clears, scores, and current and past runs in this browser. You’ll return to the tutorial with your settings intact.</p>
+ <p id="resetError" role="alert" hidden>Couldn’t erase all saved progress. Check browser storage and try again.</p>
+ <form method="dialog">
+  <button autofocus>Cancel</button>
+  <button id="eraseProgress" type="button">Erase progress</button>
+ </form>
+</dialog>
 <dialog id="about" aria-labelledby="aboutTitle">
 <h2 id="aboutTitle">About Keystone</h2>
 <dl><dt>Repository</dt><dd><a id="repo" href="https://github.com/vzeddie/keystone" target="_blank" rel="noopener">vzeddie/keystone</a></dd>
@@ -257,6 +275,7 @@ try{setTheme(localStorage.getItem('keystone.theme')!=='light')}catch{}
 <p>Vince directed the game’s design and playtesting. AI tools were used extensively to build Keystone, including the code, visual effects, sound effects and puzzle design.</p>
 <form method="dialog"><button class="primary">Back</button></form></dialog>
 <dialog id="welcome" aria-labelledby="welcomeTitle">
+ <p id="sessionReset" role="status" hidden>Browser storage is unavailable. Only this session was reset.</p>
  <h2 id="welcomeTitle" tabindex="-1" autofocus>Welcome to Keystone!</h2>
  <p>Clear the whole board with one <b class="term-strike">Strike</b>.</p>
  <div id="demo">
@@ -2605,6 +2624,42 @@ $('next').onclick=nextBoard;
 // Optional audition starts with the new effects, then resumes normal shuffling.
 if(new URLSearchParams(location.search).get('showcase')==='swordfall')bag=['swordfall'];
 else if(new URLSearchParams(location.search).has('showcase'))bag=['explosion','glitch','swordfall','stripes','magic','lift'];
+// The toolbar reset only restores a layout. This action starts a new game.
+function clearProgress(){
+ // Other games can share this origin. Keep their data and our preferences.
+ const keys=new Set([welcomeKey,trialKey]);
+ for(const board of maps){
+  keys.add('keystone.clear.1.'+board.name);
+  keys.add('knockworks2.best.'+board.name)
+ }
+ for(const id of Object.keys(lessons))keys.add('keystone.tip.1.'+id);
+ let saved;
+ try{saved=Object.keys(localStorage)}catch{return false}
+ for(const key of saved)if(keys.has(key)||key.startsWith(pastKey))localStorage.removeItem(key);
+ return true
+}
+$('resetGame').onclick=()=>{
+ $('resetError').hidden=true;
+ $('resetConfirm').showModal()
+};
+$('eraseProgress').onclick=()=>{
+ let persistent;
+ try{persistent=clearProgress()}catch{
+  $('resetError').hidden=false;
+  return
+ }
+ // Stop playback before loading First wash so a late clear cannot be saved.
+ run=null;shake=0;fingers.clear();moving=false;twist=null;
+ records.clear();pendingSaves.clear();shownTips.clear();
+ series=archive=trialBoard=null;round=-1;stored=persistent;
+ $('resetConfirm').close();$('settings').close();closeLibrary();
+ $('boards').replaceChildren();$('progressSummary').replaceChildren();
+ $('receipt').textContent='';
+ $('sessionReset').hidden=persistent;
+ rememberTip('strike');
+ loadLevel(0);
+ showWelcome()
+};
 // The welcome belongs to a fresh campaign. Keep chapter and run links direct.
 const welcomeKey='keystone.welcome.1';
 function needsWelcome(mode){
