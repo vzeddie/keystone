@@ -250,22 +250,57 @@ const early=simulate(maps[5],maps[5].start,53);
 assert(early.left>0);assert.equal(early.waves[0].changes.get(53).after,'p');
 const L=maps[0];assert.equal(simulate(L,L.start,11).left,0);assert(simulate(L,L.start,2).left>0)
 `,{assert,console,matchMedia:()=>({matches:false})});
+// Track the credit on the activation, including when several catches share a wave.
+vm.runInNewContext(s.slice(s.indexOf('let size='),s.indexOf('let zoom='))+s.slice(s.indexOf('function impactValue('),s.indexOf('function editSetup('))+`
+function check(board,cells,methods,impact,score,first=0){
+ level=maps[board-1];index=board-1;size=level.side;
+ const pieces=new Map(cells.map((p,i)=>[p,[...level.start.values()][i]]));
+ const result=simulate(level,pieces,cells[first]);
+ assert.equal(result.left,0);
+ assert.deepEqual(result.waves.map(w=>w.relay||'-'),methods);
+ const relays=methods.filter(k=>k!=='-').length;
+ assert.deepEqual(tally(result),{impact,relays,score});
+ for(const follow of [true,false]){
+  const events=sequence(result,follow);
+  assert.deepEqual(events.filter(e=>e.relay).map(e=>e.relay),methods.filter(k=>k!=='-'));
+  assert.equal(events.reduce((n,e)=>n+impactValue(e),0),impact)
+ }
+ return result
+}
+check(2,[2,3,4],['-','wave','-'],161,161);
+check(2,[2,3,11],['-','wave','wave'],161,169);
+const late=check(4,[11,12,20,40],['-','wave','-'],203,203,2);
+assert.deepEqual(late.waves[1].caught,[40]);
+assert(late.waves.reduce((n,w)=>n+w.caught.length,0)>late.waves.length-1);
+check(11,[111,85,230],['-','buried','wave','wave'],1770,1947);
+check(32,[41,58,59,120,46,32],['-','wave','blast','wave-shield','wave'],1574,1810);
+check(32,[41,52,15,120,103,29],['-','wave','blast-shield','wave'],1044,1148);
+const timing=field('Timing',['mmpp','mmpp','ccbb','ccbb'],[]);
+timing.shells=[3];
+for(const n of [0,2]){
+ const a=simulate(timing,new Map([[4,'p'],[5,'c'],[6,'b'],[n,'n']]),4);
+ assert.deepEqual(tally(a),{impact:120,relays:3,score:132})
+}
+assert.equal(scorePoints(0,0),0);assert.equal(scorePoints(10,2),11);
+assert.equal(scorePoints(20225,8),27304);assert.equal(relayLabel(11),'×1.50');
+assert.equal(relayLabel(12),'×1.55');
+`,{assert,matchMedia:()=>({matches:false})});
 // Lessons follow the features, including when players skip ahead.
 vm.runInNewContext(s.slice(s.indexOf('let size='),s.indexOf('let zoom='))+s.slice(s.indexOf('const lessons='),s.indexOf("$('tipNext').onclick"))+`
 const first={};
 for(const [i,L] of maps.entries())for(const id of boardLessons(L)){
  assert(lessons[id]?.[1]);first[id]??=i+1
 }
-assert.deepEqual(first,{strike:1,move:2,order:3,repeat:4,layers:6,buried:11,bomb:14,lock:25,shield:26});
+assert.deepEqual(first,{strike:1,move:2,relay:2,order:3,repeat:4,layers:6,buried:11,bomb:14,lock:25,shield:26});
 const elements={},$=id=>elements[id]??={replaceChildren(node){this.label=node.children[0].textContent}};
 const document={createElement:()=>({textContent:'',children:[],append(node){
  this.children.push(node);this.textContent+=typeof node==='string'?node:node.textContent
 }})};
 const sample=document.createElement('span');
-appendTerms(sample,'Pyramid, Pyramids, Strike and Null');
-assert.equal(sample.textContent,'Pyramid, Pyramids, Strike and Null');
+appendTerms(sample,'Pyramid, Pyramids, Strike, Relay and Null');
+assert.equal(sample.textContent,'Pyramid, Pyramids, Strike, Relay and Null');
 assert.deepEqual(sample.children.filter(n=>n.className).map(n=>n.className),
- ['term-pyramid','term-pyramid','term-strike','term-null']);
+ ['term-pyramid','term-pyramid','term-strike','term-relay','term-null']);
 const saved=new Map(),localStorage={getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)};
 level=maps.at(-1);
 const pending=boardLessons(level);
@@ -427,7 +462,7 @@ for(let j=0;j<50;j++)for(let i=0;i<20;i++){
    assert.equal(layout.size,L.start.size);
    assert([...layout.keys()].every(p=>L.land.has(p)));
    const result=simulate(L,layout,first);assert.equal(result.left,0);
-   return result.waves.reduce((n,w,i)=>n+w.changes.size*(i+1),0)
+   return tally(result).score
   });
   assert(scores[1]>scores[0])
  });
@@ -440,8 +475,7 @@ newSeries();index=maps.length;
 for(let i=0;i<20;i++){
  openRound(i);
  const result=simulate(level,colors,origin);
- const events=sequence(result,true);
- assert(commitRound(result,events));assert(!commitRound(result,events));
+ assert(commitRound(result));assert(!commitRound(result));
  series=readSeries();assert.equal(series.results.length,i+1);assert.equal(series.results[i].score,0);
 }
 assert.equal(totalScore(),0);assert.equal(series.results.length,20);
@@ -455,11 +489,20 @@ for(let i=0;i<20;i++){
   const setup=i%2?alt:base;
   level=L;size=L.side;colors=setup;origin=first;round=i;
   const result=simulate(L,setup,first),events=sequence(result,true);
-  expected+=result.waves.reduce((n,w,j)=>n+w.changes.size*(j+1),0);
-  assert(commitRound(result,events));assert.equal(totalScore(),expected)
+  const impact=events.reduce((n,e)=>n+impactValue(e),0);
+  const relays=events.filter(e=>e.relay).length;
+  expected+=Math.round(impact*(100+5*(relays-1))/100);
+  assert(commitRound(result));assert.equal(totalScore(),expected);
+  assert.equal(series.results[i].impact,impact);assert.equal(series.results[i].relays,relays)
  });
 }
 assert(expected>0);assert.equal(totalScore(readSeries()),expected);
+const elements={},$=id=>elements[id]??={};
+round=0;restoreRound(false);
+assert.equal($('relayFactor').textContent,relayLabel(series.results[0].relays));
+archive={results:[{...snapshot(),score:161,waves:3}]};
+restoreRound(false);
+assert.equal($('total').textContent,'161');assert.equal($('relayFactor').textContent,'—');
 `,{assert,matchMedia:()=>({matches:false}),localStorage:{getItem(k){return this[k]||null},setItem(k,v){this[k]=v}}});
 
 // Replay each saved layout through the campaign rules and the scoring clock.
@@ -491,13 +534,19 @@ for(const L of additions){
   const ev=sequence(result,true);
   assert(ev.at(-1).finale);
   assert.equal(ev.reduce((s,e)=>s+impactValue(e),0),points);
+  // Stored proofs keep their original Impact. The Relay bonus is applied once.
+  const credits=ev.filter(e=>e.relay);
+  assert(credits.every(e=>e.first&&!e.blast));
+  const relays=credits.length;
+  assert(relays>=1&&relays<path.length);
+  assert.deepEqual(tally(result),{impact:points,relays,score:Math.round(points*(95+5*relays)/100)});
   scores.add(points);routes.add(path);lengths.add(path.length);wins++
  }
  assert(scores.size>=6&&routes.size>=6&&lengths.size>=3);
  assert(Math.max(...scores)>1.8*Math.min(...scores),L.name)
 }
 console.log('Campaign clear routes',wins)
-`,{assert,proofs:require('./campaign-proofs.json'),matchMedia:()=>({matches:false})});
+`,{assert,console,proofs:require('./campaign-proofs.json'),matchMedia:()=>({matches:false})});
 // Reload in a fresh JS context, preserving only the browser storage.
 const saveCode=s.slice(s.indexOf('const records=new Map()'),s.indexOf('function combo('));
 const disk=new Map([['knockworks2.best.Echo','850']]);
